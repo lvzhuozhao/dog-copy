@@ -587,7 +587,7 @@ async function generate(){
           {role:'user', content: buildPrompt(state.plat, angle, topic)}
         ],
         temperature: 1.0,
-        max_tokens: 700
+        max_tokens: 1600
       })
     });
 
@@ -596,8 +596,15 @@ async function generate(){
       throw new Error('接口返回 ' + resp.status + '：' + t.slice(0,300));
     }
     const data = await resp.json();
-    const text = (data.choices && data.choices[0] && data.choices[0].message.content) || '';
-    if(!text) throw new Error('接口没有返回内容');
+    const ch = (data.choices && data.choices[0]) || null;
+    const msg = (ch && ch.message) || {};
+    const text = (msg.content || '').trim();
+    if(!text){
+      const fr = ch && ch.finish_reason;
+      if(fr === 'length') throw new Error('输出被字数上限截断，点重试');
+      if(msg.reasoning_content) throw new Error('模型只返回了推理内容，没有正文，点重试');
+      throw new Error('接口没有返回内容（finish_reason: ' + (fr || '未知') + '）。原始返回：' + JSON.stringify(data).slice(0,300));
+    }
 
     renderResult(text, angleLabel);
   }catch(e){
