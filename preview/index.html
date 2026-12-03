@@ -847,10 +847,10 @@ function buildCover(img, card){
   // 顶部角度
   if(card.angle){
     ctx.fillStyle = '#e8590c';
-    ctx.fillRect(PAD, 74, 7, 26);
-    ctx.fillStyle = dark ? 'rgba(42,21,8,.85)' : 'rgba(255,255,255,.92)';
-    ctx.font = '600 30px ' + F;
-    ctx.fillText(card.angle, PAD + 20, 96);
+    ctx.fillRect(PAD, 64, 8, 38);
+    ctx.fillStyle = dark ? 'rgba(42,21,8,.85)' : 'rgba(255,255,255,.94)';
+    ctx.font = '600 42px ' + F;
+    ctx.fillText(card.angle, PAD + 24, 102);
   }
   return cv;
 }
