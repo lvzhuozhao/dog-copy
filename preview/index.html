@@ -800,7 +800,7 @@ function buildCover(img, card){
   const total = tl.length*lhT + GAP1 + 6 + GAP2 + bl.length*lhB
               + (tags ? GAP3 + 30 : 0) + (hook ? GAP4 + 8 : 0);
   const bottomPad = 130;
-  let top = H - bottomPad - total;
+  let top = H - bottomPad - (total + tS*0.82 - 8);
   if(top < 150) top = 150;
   let y = top + tS*0.82;
 
