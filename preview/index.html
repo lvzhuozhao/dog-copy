@@ -748,10 +748,10 @@ function buildCover(img, card){
     const sc = Math.max(W/sw, H/sh);
     const dw = sw*sc, dh = sh*sc;
     ctx.drawImage(img, 0, 0, sw, sh, (W-dw)/2, (H-dh)/2, dw, dh);
-    ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = 'rgba(0,0,0,.58)'; ctx.fillRect(0,0,W,H);
     const g = ctx.createLinearGradient(0,0,0,H);
-    g.addColorStop(0, 'rgba(0,0,0,.38)');
-    g.addColorStop(0.45, 'rgba(0,0,0,.10)');
+    g.addColorStop(0, 'rgba(0,0,0,.34)');
+    g.addColorStop(0.5, 'rgba(0,0,0,.08)');
     g.addColorStop(1, 'rgba(0,0,0,.58)');
     ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
   }else{
@@ -761,43 +761,69 @@ function buildCover(img, card){
     g.addColorStop(1, '#eed1b2');
     ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
     ctx.fillStyle = 'rgba(232,89,12,.07)';
-    ctx.beginPath(); ctx.arc(W*0.88, H*0.12, 210, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(W*0.10, H*0.90, 160, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W*0.88, H*0.10, 200, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W*0.10, H*0.92, 150, 0, Math.PI*2); ctx.fill();
   }
 
-  const tSize = 100, lhT = 136;
-  ctx.font = '800 ' + tSize + 'px ' + F;
+  // 排版参数
+  let tS = 80, lhT = 112, bS = 36, lhB = 60;
+  ctx.font = '800 ' + tS + 'px ' + F;
   const tl = wrapText(ctx, card.title || '', W - PAD*2).slice(0, 3);
 
-  let sub = (card.body || '').split(/[。！？\n]/)[0].trim();
-  if(sub.length > 26){
-    const cut = Math.max(sub.lastIndexOf('，', 26), sub.lastIndexOf('、', 26));
-    sub = cut > 10 ? sub.slice(0, cut) : sub.slice(0, 26) + '…';
+  ctx.font = '400 ' + bS + 'px ' + F;
+  let bl = wrapText(ctx, card.body || '', W - PAD*2);
+  if(bl.length > 6){
+    bS = 31; lhB = 52;
+    ctx.font = '400 ' + bS + 'px ' + F;
+    bl = wrapText(ctx, card.body || '', W - PAD*2);
   }
-  const sl = sub ? wrapText(ctx, sub, W - PAD*2).slice(0, 1) : [];
+  bl = bl.slice(0, 9);
 
-  const blockH = tl.length*lhT + (sl.length ? 46 + 56 : 0);
-  let y = (H - blockH)/2 + tSize;
+  const tags = (card.tags || '').trim();
+  const hook = (card.hook || '').trim();
 
-  ctx.textAlign = 'center';
+  const total = tl.length*lhT + 26 + 6 + 34 + bl.length*lhB + (tags?44:0) + (hook?56:0);
+  let y = Math.max((H - total)/2, 150) + tS*0.82;
+
+  // 标题
   if(img){
-    ctx.shadowColor = 'rgba(0,0,0,.55)';
-    ctx.shadowBlur = 26;
-    ctx.shadowOffsetY = 4;
+    ctx.shadowColor = 'rgba(0,0,0,.5)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 3;
   }
   ctx.fillStyle = dark ? '#2a1508' : '#fff';
-  ctx.font = '800 ' + tSize + 'px ' + F;
-  tl.forEach(function(l){ ctx.fillText(l, W/2, y); y += lhT; });
+  ctx.font = '800 ' + tS + 'px ' + F;
+  tl.forEach(function(l){ ctx.fillText(l, PAD, y); y += lhT; });
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
-  if(sl.length){
-    y += 46;
-    ctx.font = '400 40px ' + F;
-    ctx.fillStyle = dark ? 'rgba(60,35,20,.72)' : 'rgba(255,255,255,.82)';
-    sl.forEach(function(l){ ctx.fillText(l, W/2, y); y += 56; });
+  // 橙色短线
+  y += 26;
+  ctx.fillStyle = '#e8590c';
+  ctx.fillRect(PAD, y, 86, 6);
+  y += 40;
+
+  // 正文
+  ctx.fillStyle = dark ? 'rgba(45,28,15,.88)' : 'rgba(255,255,255,.94)';
+  ctx.font = '400 ' + bS + 'px ' + F;
+  bl.forEach(function(l){ ctx.fillText(l, PAD, y); y += lhB; });
+
+  // 标签
+  if(tags){
+    y += 14;
+    ctx.font = '400 26px ' + F;
+    ctx.fillStyle = dark ? 'rgba(120,90,65,.92)' : 'rgba(255,255,255,.68)';
+    ctx.fillText(tags, PAD, y);
   }
-  ctx.shadowBlur = 0;
-  ctx.textAlign = 'left';
 
+  // 钩子
+  if(hook){
+    y += 46;
+    ctx.font = '600 30px ' + F;
+    ctx.fillStyle = '#e8590c';
+    ctx.fillText('▸ ' + hook, PAD, y);
+  }
+
+  // 顶部角度
   if(card.angle){
     ctx.fillStyle = '#e8590c';
     ctx.fillRect(PAD, 74, 7, 26);
@@ -883,6 +909,7 @@ function renderResult(text, angleLabel){
   try{
     const card = parseCard(clean);
     card.angle = angleLabel;
+    card.hook = hook;
     makePoster(eng, card, 0);
   }catch(e){ console.warn(e); }
 }
