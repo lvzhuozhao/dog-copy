@@ -762,7 +762,10 @@ function buildCover(img, card){
   const tl = wrapText(ctx, card.title || '', W - PAD*2).slice(0, 3);
 
   let sub = (card.body || '').split(/[。！？\n]/)[0].trim();
-  if(sub.length > 26) sub = sub.slice(0, 26) + '…';
+  if(sub.length > 26){
+    const cut = Math.max(sub.lastIndexOf('，', 26), sub.lastIndexOf('、', 26));
+    sub = cut > 10 ? sub.slice(0, cut) : sub.slice(0, 26) + '…';
+  }
   const sl = sub ? wrapText(ctx, sub, W - PAD*2).slice(0, 1) : [];
 
   const blockH = tl.length*lhT + (sl.length ? 46 + 56 : 0);
