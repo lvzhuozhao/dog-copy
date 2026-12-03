@@ -874,8 +874,8 @@ function renderResult(text, angleLabel){
       </div>
       <div id="poster"></div>
       ${hook ? `<div class="hookline"><b>钩子</b>${esc(hook)}</div>` : ''}
-      <button class="copy" style="display:block;margin:0 auto" onclick="toggleTxt()">看文字</button>
-      <div class="body" id="resBody" style="display:none;margin-top:12px">${esc(clean)}</div>
+      <div class="body" id="resBody" style="margin-top:12px">${esc(clean)}</div>
+      <button class="copy" id="txtBtn" style="display:block;margin:12px auto 0" onclick="toggleTxt()">收起文字</button>
     </div>`;
   window.__lastResult = clean;
   saveHistory(clean);
@@ -888,8 +888,11 @@ function renderResult(text, angleLabel){
 
 function toggleTxt(){
   const el = document.getElementById('resBody');
+  const btn = document.getElementById('txtBtn');
   if(!el) return;
-  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  const hide = el.style.display !== 'none';
+  el.style.display = hide ? 'none' : 'block';
+  if(btn) btn.textContent = hide ? '展开文字' : '收起文字';
 }
 
 function copyResult(){
