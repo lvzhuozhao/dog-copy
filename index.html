@@ -75,7 +75,7 @@ textarea:focus{outline:none;border-color:#1a1a1a}
   box-shadow:0 1px 4px rgba(0,0,0,.05)}
 .cardimg img{width:100%;border-radius:10px;display:block}
 #poster{margin:6px 0 14px;text-align:center}
-#poster img{max-height:380px;max-width:100%;width:auto;border-radius:10px;display:block;margin:0 auto}
+#poster img{max-height:460px;max-width:100%;width:auto;border-radius:10px;display:block;margin:0 auto}
 #poster .cardtip{font-size:12px;color:#999;text-align:center;padding:6px 0 0;line-height:1.6}
 .cardtip{font-size:12px;color:#999;margin-bottom:8px;text-align:center}
 .hint{font-size:13px;color:#999;line-height:1.7;margin:14px 0}
@@ -742,7 +742,7 @@ function makePoster(engPrompt, card, seed){
     const img = new Image();
     img.onload = function(){
       try{
-        const W = 900, H = 1125, PAD = 60;
+        const W = 1080, H = 1440, PAD = 88;
         const cv = document.createElement('canvas');
         cv.width = W; cv.height = H;
         const ctx = cv.getContext('2d');
@@ -753,50 +753,54 @@ function makePoster(engPrompt, card, seed){
         const dw = sw*sc, dh = sh*sc;
         ctx.drawImage(img, 0, 0, sw, sh, (W-dw)/2, (H-dh)/2, dw, dh);
 
-        // 底部渐变，让文字可读
-        const g = ctx.createLinearGradient(0, H*0.24, 0, H);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(0.55, 'rgba(0,0,0,.55)');
-        g.addColorStop(1, 'rgba(0,0,0,.88)');
-        ctx.fillStyle = g; ctx.fillRect(0, H*0.24, W, H*0.76);
+        // 整体压暗，保证大字在手机小图上也能看清
+        ctx.fillStyle = 'rgba(0,0,0,.42)';
+        ctx.fillRect(0, 0, W, H);
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, 'rgba(0,0,0,.38)');
+        g.addColorStop(0.45, 'rgba(0,0,0,.10)');
+        g.addColorStop(1, 'rgba(0,0,0,.58)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
         const F = '-apple-system,"PingFang SC",sans-serif';
-        const titleSize = 54, bodySize = 31, lhT = 72, lhB = 48, bottomPad = 54;
+        const tSize = 100, lhT = 136;
 
-        ctx.font = `700 ${titleSize}px ${F}`;
+        ctx.font = `800 ${tSize}px ${F}`;
         const tl = wrapText(ctx, card.title || '', W - PAD*2).slice(0, 3);
 
-        ctx.font = `400 ${bodySize}px ${F}`;
-        const bl = wrapText(ctx, card.body || '', W - PAD*2).slice(0, 5);
+        // 副标题：正文第一句
+        let sub = (card.body || '').split(/[。！？\n]/)[0].trim();
+        if(sub.length > 26) sub = sub.slice(0, 26) + '…';
+        const sl = sub ? wrapText(ctx, sub, W - PAD*2).slice(0, 1) : [];
 
-        const hasTags = !!(card.tags && card.tags.trim());
-        const totalH = tl.length*lhT + 20 + bl.length*lhB + (hasTags ? 40 : 0);
-        let y = Math.max(H - bottomPad - totalH, 170) + titleSize;
+        const blockH = tl.length*lhT + (sl.length ? 46 + 56 : 0);
+        let y = (H - blockH)/2 + tSize;
 
-        ctx.font = `700 ${titleSize}px ${F}`;
+        ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(0,0,0,.55)';
+        ctx.shadowBlur = 26;
+        ctx.shadowOffsetY = 4;
         ctx.fillStyle = '#fff';
-        ctx.shadowColor = 'rgba(0,0,0,.45)';
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetY = 2;
-        tl.forEach(function(l){ ctx.fillText(l, PAD, y); y += lhT; });
+        ctx.font = `800 ${tSize}px ${F}`;
+        tl.forEach(function(l){ ctx.fillText(l, W/2, y); y += lhT; });
 
-        y += 20;
-        ctx.font = `400 ${bodySize}px ${F}`;
-        ctx.fillStyle = 'rgba(255,255,255,.93)';
-        bl.forEach(function(l){ ctx.fillText(l, PAD, y); y += lhB; });
-
-        if(hasTags){
-          ctx.shadowBlur = 8;
-          ctx.font = `400 24px ${F}`;
-          ctx.fillStyle = 'rgba(255,255,255,.72)';
-          ctx.fillText(card.tags, PAD, H - bottomPad + 8);
+        if(sl.length){
+          y += 46;
+          ctx.font = `400 40px ${F}`;
+          ctx.fillStyle = 'rgba(255,255,255,.82)';
+          sl.forEach(function(l){ ctx.fillText(l, W/2, y); y += 56; });
         }
         ctx.shadowBlur = 0;
+        ctx.textAlign = 'left';
 
-        // 左上角小标
-        ctx.fillStyle = 'rgba(255,255,255,.85)';
-        ctx.font = `600 24px ${F}`;
-        ctx.fillText(card.angle || '', PAD, 68);
+        // 顶部角度标记
+        if(card.angle){
+          ctx.fillStyle = '#e8590c';
+          ctx.fillRect(PAD, 74, 7, 26);
+          ctx.fillStyle = 'rgba(255,255,255,.92)';
+          ctx.font = `600 30px ${F}`;
+          ctx.fillText(card.angle, PAD + 20, 96);
+        }
 
         const out = document.createElement('img');
         out.src = cv.toDataURL('image/jpeg', 0.9);
