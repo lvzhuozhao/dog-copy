@@ -727,137 +727,138 @@ function stripImgPrompt(t){
   return String(t).replace(/^.*图片提示词[:：].*$/gm,'').replace(/\n{3,}/g,'\n\n').trim();
 }
 
+function buildCover(img, card){
+  const W = 1080, H = 1440, PAD = 88;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const F = '-apple-system,"PingFang SC",sans-serif';
+  const dark = !img;
+
+  if(img){
+    const sw = img.width, sh = Math.floor(img.height * 0.92);
+    const sc = Math.max(W/sw, H/sh);
+    const dw = sw*sc, dh = sh*sc;
+    ctx.drawImage(img, 0, 0, sw, sh, (W-dw)/2, (H-dh)/2, dw, dh);
+    ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.fillRect(0,0,W,H);
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0, 'rgba(0,0,0,.38)');
+    g.addColorStop(0.45, 'rgba(0,0,0,.10)');
+    g.addColorStop(1, 'rgba(0,0,0,.58)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  }else{
+    const g = ctx.createLinearGradient(0,0,W,H);
+    g.addColorStop(0, '#fdf4ea');
+    g.addColorStop(0.55, '#f8e4cf');
+    g.addColorStop(1, '#eed1b2');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = 'rgba(232,89,12,.07)';
+    ctx.beginPath(); ctx.arc(W*0.88, H*0.12, 210, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W*0.10, H*0.90, 160, 0, Math.PI*2); ctx.fill();
+  }
+
+  const tSize = 100, lhT = 136;
+  ctx.font = '800 ' + tSize + 'px ' + F;
+  const tl = wrapText(ctx, card.title || '', W - PAD*2).slice(0, 3);
+
+  let sub = (card.body || '').split(/[。！？\n]/)[0].trim();
+  if(sub.length > 26) sub = sub.slice(0, 26) + '…';
+  const sl = sub ? wrapText(ctx, sub, W - PAD*2).slice(0, 1) : [];
+
+  const blockH = tl.length*lhT + (sl.length ? 46 + 56 : 0);
+  let y = (H - blockH)/2 + tSize;
+
+  ctx.textAlign = 'center';
+  if(img){
+    ctx.shadowColor = 'rgba(0,0,0,.55)';
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 4;
+  }
+  ctx.fillStyle = dark ? '#2a1508' : '#fff';
+  ctx.font = '800 ' + tSize + 'px ' + F;
+  tl.forEach(function(l){ ctx.fillText(l, W/2, y); y += lhT; });
+
+  if(sl.length){
+    y += 46;
+    ctx.font = '400 40px ' + F;
+    ctx.fillStyle = dark ? 'rgba(60,35,20,.72)' : 'rgba(255,255,255,.82)';
+    sl.forEach(function(l){ ctx.fillText(l, W/2, y); y += 56; });
+  }
+  ctx.shadowBlur = 0;
+  ctx.textAlign = 'left';
+
+  if(card.angle){
+    ctx.fillStyle = '#e8590c';
+    ctx.fillRect(PAD, 74, 7, 26);
+    ctx.fillStyle = dark ? 'rgba(42,21,8,.85)' : 'rgba(255,255,255,.92)';
+    ctx.font = '600 30px ' + F;
+    ctx.fillText(card.angle, PAD + 20, 96);
+  }
+  return cv;
+}
+
+function showCover(cv, box, usedAI, failed){
+  box.innerHTML = '';
+  const out = document.createElement('img');
+  out.src = cv.toDataURL('image/jpeg', 0.9);
+  out.alt = '封面';
+  box.appendChild(out);
+
+  const tip = document.createElement('div');
+  tip.className = 'cardtip';
+  tip.style.padding = '6px 0 0';
+  tip.textContent = usedAI ? '长按图片 → 存储到照片' : '长按保存（AI 配图服务忙，这是备用图）';
+  box.appendChild(tip);
+
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:10px;justify-content:center;margin-top:10px';
+
+  if(failed){
+    const b1 = document.createElement('button');
+    b1.className = 'copy';
+    b1.textContent = '重试 AI 图';
+    b1.onclick = function(){ makePoster(window.__lastEng, window.__lastCard, 0); };
+    row.appendChild(b1);
+  }else{
+    const b2 = document.createElement('button');
+    b2.className = 'copy';
+    b2.textContent = '换一张';
+    b2.onclick = function(){ makePoster(window.__lastEng, window.__lastCard, 0); };
+    row.appendChild(b2);
+  }
+  box.appendChild(row);
+}
+
 function makePoster(engPrompt, card, seed){
   const box = document.getElementById('poster');
   if(!box) return;
-  box.innerHTML = '<div class="cardtip">正在生成配图…（约 5–15 秒）</div>';
+  window.__lastEng = engPrompt;
+  window.__lastCard = card;
+  box.innerHTML = '<div class="cardtip">正在生成封面…（约 5–15 秒）</div>';
 
   const prompt = engPrompt || 'a dog next to a bowl of dog food, realistic photo';
   const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt)
     + '?width=1024&height=1024&nologo=true&model=flux&seed=' + (seed || Math.floor(Math.random()*1e6));
 
   fetch(url).then(function(r){
-    if(!r.ok){
-      return r.text().then(function(txt){
-        let msg = '出图失败';
-        try{
-          const j = JSON.parse(txt);
-          if(j && j.error && j.error.message) msg = j.error.message;
-        }catch(e){}
-        throw new Error(msg);
-      });
-    }
+    if(!r.ok) throw new Error('busy');
     return r.blob();
   }).then(function(blob){
     const objUrl = URL.createObjectURL(blob);
     const img = new Image();
     img.onload = function(){
-      try{
-        const W = 1080, H = 1440, PAD = 88;
-        const cv = document.createElement('canvas');
-        cv.width = W; cv.height = H;
-        const ctx = cv.getContext('2d');
-
-        // 裁掉底部水印条，铺满画布
-        const sw = img.width, sh = Math.floor(img.height * 0.92);
-        const sc = Math.max(W/sw, H/sh);
-        const dw = sw*sc, dh = sh*sc;
-        ctx.drawImage(img, 0, 0, sw, sh, (W-dw)/2, (H-dh)/2, dw, dh);
-
-        // 整体压暗，保证大字在手机小图上也能看清
-        ctx.fillStyle = 'rgba(0,0,0,.42)';
-        ctx.fillRect(0, 0, W, H);
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, 'rgba(0,0,0,.38)');
-        g.addColorStop(0.45, 'rgba(0,0,0,.10)');
-        g.addColorStop(1, 'rgba(0,0,0,.58)');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
-        const F = '-apple-system,"PingFang SC",sans-serif';
-        const tSize = 100, lhT = 136;
-
-        ctx.font = `800 ${tSize}px ${F}`;
-        const tl = wrapText(ctx, card.title || '', W - PAD*2).slice(0, 3);
-
-        // 副标题：正文第一句
-        let sub = (card.body || '').split(/[。！？\n]/)[0].trim();
-        if(sub.length > 26) sub = sub.slice(0, 26) + '…';
-        const sl = sub ? wrapText(ctx, sub, W - PAD*2).slice(0, 1) : [];
-
-        const blockH = tl.length*lhT + (sl.length ? 46 + 56 : 0);
-        let y = (H - blockH)/2 + tSize;
-
-        ctx.textAlign = 'center';
-        ctx.shadowColor = 'rgba(0,0,0,.55)';
-        ctx.shadowBlur = 26;
-        ctx.shadowOffsetY = 4;
-        ctx.fillStyle = '#fff';
-        ctx.font = `800 ${tSize}px ${F}`;
-        tl.forEach(function(l){ ctx.fillText(l, W/2, y); y += lhT; });
-
-        if(sl.length){
-          y += 46;
-          ctx.font = `400 40px ${F}`;
-          ctx.fillStyle = 'rgba(255,255,255,.82)';
-          sl.forEach(function(l){ ctx.fillText(l, W/2, y); y += 56; });
-        }
-        ctx.shadowBlur = 0;
-        ctx.textAlign = 'left';
-
-        // 顶部角度标记
-        if(card.angle){
-          ctx.fillStyle = '#e8590c';
-          ctx.fillRect(PAD, 74, 7, 26);
-          ctx.fillStyle = 'rgba(255,255,255,.92)';
-          ctx.font = `600 30px ${F}`;
-          ctx.fillText(card.angle, PAD + 20, 96);
-        }
-
-        const out = document.createElement('img');
-        out.src = cv.toDataURL('image/jpeg', 0.9);
-        out.alt = '成品图';
-
-        box.innerHTML = '';
-        box.appendChild(out);
-        const tip = document.createElement('div');
-        tip.className = 'cardtip';
-        tip.textContent = '长按图片 → 存储到照片';
-        tip.style.padding = '6px 0 0';
-        box.appendChild(tip);
-
-        const btn = document.createElement('button');
-        btn.className = 'copy';
-        btn.style.cssText = 'margin:10px auto 0;display:block';
-        btn.textContent = '换一张';
-        btn.onclick = function(){ makePoster(engPrompt, card, 0); };
-        box.appendChild(btn);
-      }catch(e){
-        failPoster(box, engPrompt, card, '图片处理失败');
-      }finally{
-        URL.revokeObjectURL(objUrl);
-      }
+      try{ showCover(buildCover(img, card), box, true, false); }
+      catch(e){ showCover(buildCover(null, card), box, false, true); }
+      finally{ URL.revokeObjectURL(objUrl); }
     };
     img.onerror = function(){
       URL.revokeObjectURL(objUrl);
-      failPoster(box, engPrompt, card, '图片解析失败');
+      showCover(buildCover(null, card), box, false, true);
     };
     img.src = objUrl;
-  }).catch(function(err){
-    failPoster(box, engPrompt, card, err.message || '出图失败');
+  }).catch(function(){
+    showCover(buildCover(null, card), box, false, true);
   });
-}
-
-function failPoster(box, p, card, msg){
-  const free = /FREE_LIMIT|Free limit|limit reached/i.test(msg);
-  box.innerHTML = '<div class="cardtip">'
-    + (free ? '出图服务限流：免费版每 45 秒只能出 1 张，等一会儿再点「重试」' : esc(msg))
-    + '</div>';
-  const btn = document.createElement('button');
-  btn.className = 'copy';
-  btn.style.cssText = 'margin:10px auto 0;display:block';
-  btn.textContent = '重试';
-  btn.onclick = function(){ makePoster(p, card, 0); };
-  box.appendChild(btn);
 }
 
 function renderResult(text, angleLabel){
