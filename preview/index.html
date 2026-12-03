@@ -656,6 +656,15 @@ function wrapText(ctx, text, maxW){
     });
     if(line) out.push(line);
   });
+  // 避头尾：标点不能出现在行首
+  const NO_START = '。，、！？；：）】》」』”’%…·,.!?;:)]}';
+  for(let k = 1; k < out.length; k++){
+    while(out[k] && NO_START.indexOf(out[k][0]) >= 0){
+      out[k-1] += out[k][0];
+      out[k] = out[k].slice(1);
+    }
+    if(!out[k]){ out.splice(k,1); k--; }
+  }
   return out;
 }
 
@@ -787,8 +796,13 @@ function buildCover(img, card){
   const tags = (card.tags || '').trim();
   const hook = (card.hook || '').trim();
 
-  const total = tl.length*lhT + 26 + 6 + 34 + bl.length*lhB + (tags?44:0) + (hook?56:0);
-  let y = Math.max((H - total)/2, 150) + tS*0.82;
+  const GAP1 = 34, GAP2 = 48, GAP3 = 30, GAP4 = 44;
+  const total = tl.length*lhT + GAP1 + 6 + GAP2 + bl.length*lhB
+              + (tags ? GAP3 + 30 : 0) + (hook ? GAP4 + 4 : 0);
+  const bottomPad = 110;
+  let top = H - bottomPad - total;
+  if(top < 150) top = 150;
+  let y = top + tS*0.82;
 
   // 标题
   if(img){
@@ -802,10 +816,10 @@ function buildCover(img, card){
   ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
   // 橙色短线
-  y += 26;
+  y += GAP1;
   ctx.fillStyle = '#e8590c';
   ctx.fillRect(PAD, y, 86, 6);
-  y += 40;
+  y += 6 + GAP2;
 
   // 正文
   ctx.fillStyle = dark ? 'rgba(45,28,15,.88)' : 'rgba(255,255,255,.94)';
@@ -814,17 +828,18 @@ function buildCover(img, card){
 
   // 标签
   if(tags){
-    y += 14;
+    y += GAP3;
     ctx.font = '400 26px ' + F;
-    ctx.fillStyle = dark ? 'rgba(120,90,65,.92)' : 'rgba(255,255,255,.68)';
+    ctx.fillStyle = dark ? 'rgba(120,90,65,.92)' : 'rgba(255,255,255,.66)';
     ctx.fillText(tags, PAD, y);
+    y += 30;
   }
 
   // 钩子
   if(hook){
-    y += 46;
+    y += GAP4;
     ctx.fillStyle = '#e8590c';
-    ctx.fillRect(PAD, y - 22, 5, 24);
+    ctx.fillRect(PAD, y - 21, 5, 23);
     ctx.font = '600 30px ' + F;
     ctx.fillText(hook, PAD + 18, y);
   }
