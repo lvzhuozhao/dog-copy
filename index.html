@@ -71,6 +71,9 @@ textarea:focus{outline:none;border-color:#1a1a1a}
   font-size:12px;color:#555;cursor:pointer;
 }
 .copy:active{background:#e6e6e3}
+.hookline{margin:0 0 12px;background:#fff7f2;border-left:3px solid #e8590c;
+  border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.6;color:#5a3a25}
+.hookline b{color:#e8590c;margin-right:6px;font-weight:600}
 .cardimg{margin-top:12px;background:#fff;border-radius:14px;padding:12px;
   box-shadow:0 1px 4px rgba(0,0,0,.05)}
 .cardimg img{width:100%;border-radius:10px;display:block}
@@ -543,7 +546,8 @@ function buildPrompt(plat, angle, topic){
 配图：必须写清三件事——拍什么主体、什么角度、图上加哪一行字`);
   }
   if(plat==='both') parts.push('\n两个版本必须是不同写法，不要复制粘贴。');
-  parts.push('\n最后再单独输出一行：');
+  parts.push('\n最后再单独输出两行：');
+  parts.push('钩子：<一句引导互动的话，≤25 字。从这几种里选一种写法：评论区扣 1 / 主页领 / 收藏备用 / 私信关键词。绝对不能出现"微信""加我""加V""vx"等词>');
   parts.push('图片提示词：<英文，写实摄影风格，8–20 个词，描述画面内容，画面里不要出现文字>');
   parts.push('\n直接输出内容，不要解释你在做什么，不要加"以下是"之类的话。');
   return parts.join('\n');
@@ -852,6 +856,7 @@ function failPoster(box, p, card, msg){
 function renderResult(text, angleLabel){
   const eng = extractImgPrompt(text);
   const clean = stripImgPrompt(plain(text));
+  const hook = ((clean.match(/钩子[:：]\s*(.+)/) || [])[1] || '').trim();
   const out = document.getElementById('out');
   out.innerHTML = `
     <div class="card">
@@ -860,6 +865,7 @@ function renderResult(text, angleLabel){
         <button class="copy" onclick="copyResult()">复制文字</button>
       </div>
       <div id="poster"></div>
+      ${hook ? `<div class="hookline"><b>钩子</b>${esc(hook)}</div>` : ''}
       <button class="copy" style="display:block;margin:0 auto" onclick="toggleTxt()">看文字</button>
       <div class="body" id="resBody" style="display:none;margin-top:12px">${esc(clean)}</div>
     </div>`;
