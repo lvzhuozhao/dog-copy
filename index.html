@@ -71,6 +71,14 @@ textarea:focus{outline:none;border-color:#1a1a1a}
   font-size:12px;color:#555;cursor:pointer;
 }
 .copy:active{background:#e6e6e3}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips.scroll::-webkit-scrollbar{display:none}
+.chips.scroll .chip{flex:0 0 auto}
+.meta{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:10px}
+.meta .tip{font-size:12px;color:#9a9a96}
+.meta .copy{flex:0 0 auto}
+.rowbtns{display:flex;margin-top:14px}
+.rowbtns .copy{flex:1;padding:9px}
 .hookline{margin:0 0 12px;background:#fff7f2;border-left:3px solid #e8590c;
   border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.6;color:#5a3a25}
 .hookline b{color:#e8590c;margin-right:6px;font-weight:600}
@@ -144,7 +152,7 @@ textarea:focus{outline:none;border-color:#1a1a1a}
     <div class="chips" id="platChips"></div>
 
     <div class="lbl">选一个角度</div>
-    <div class="chips" id="angleChips"></div>
+    <div class="chips scroll" id="angleChips"></div>
 
     <div class="lbl">今日主题（可选）</div>
     <textarea id="topic" placeholder="比如：最近金毛掉毛厉害 / 想讲无谷粮的误区 / 强调一下大狗别买小包装"></textarea>
@@ -807,29 +815,19 @@ function showCover(cv, box, usedAI, failed){
   out.alt = '封面';
   box.appendChild(out);
 
-  const tip = document.createElement('div');
-  tip.className = 'cardtip';
-  tip.style.padding = '6px 0 0';
-  tip.textContent = usedAI ? '长按图片 → 存储到照片' : '长按保存（AI 配图服务忙，这是备用图）';
-  box.appendChild(tip);
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const tip = document.createElement('span');
+  tip.className = 'tip';
+  tip.textContent = usedAI ? '长按图片保存' : '备用图 · 长按保存';
+  meta.appendChild(tip);
 
-  const row = document.createElement('div');
-  row.style.cssText = 'display:flex;gap:10px;justify-content:center;margin-top:10px';
-
-  if(failed){
-    const b1 = document.createElement('button');
-    b1.className = 'copy';
-    b1.textContent = '重试 AI 图';
-    b1.onclick = function(){ makePoster(window.__lastEng, window.__lastCard, 0); };
-    row.appendChild(b1);
-  }else{
-    const b2 = document.createElement('button');
-    b2.className = 'copy';
-    b2.textContent = '换一张';
-    b2.onclick = function(){ makePoster(window.__lastEng, window.__lastCard, 0); };
-    row.appendChild(b2);
-  }
-  box.appendChild(row);
+  const btn = document.createElement('button');
+  btn.className = 'copy';
+  btn.textContent = failed ? '重试 AI 图' : '换一张';
+  btn.onclick = function(){ makePoster(window.__lastEng, window.__lastCard, 0); };
+  meta.appendChild(btn);
+  box.appendChild(meta);
 }
 
 function makePoster(engPrompt, card, seed){
@@ -878,7 +876,7 @@ function renderResult(text, angleLabel){
       <div id="poster"></div>
       ${hook ? `<div class="hookline"><b>钩子</b>${esc(hook)}</div>` : ''}
       <div class="body" id="resBody" style="margin-top:12px">${esc(clean)}</div>
-      <button class="copy" id="txtBtn" style="display:block;margin:12px auto 0" onclick="toggleTxt()">收起文字</button>
+      <div class="rowbtns"><button class="copy" id="txtBtn" onclick="toggleTxt()">收起文字</button></div>
     </div>`;
   window.__lastResult = clean;
   saveHistory(clean);
