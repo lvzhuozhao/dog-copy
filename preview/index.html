@@ -641,14 +641,19 @@ function plain(t){
 
 function wrapText(ctx, text, maxW){
   const out = [];
-  String(text).split('\n').forEach(para=>{
+  String(text).split('\n').forEach(function(para){
     if(!para.trim()){ out.push(''); return; }
+    const units = para.match(/[A-Za-z0-9%.+\-]+|[\s\S]/g) || [];
     let line = '';
-    for(const ch of para){
-      const test = line + ch;
-      if(ctx.measureText(test).width > maxW && line){ out.push(line); line = ch; }
-      else line = test;
-    }
+    units.forEach(function(u){
+      const test = line + u;
+      if(ctx.measureText(test).width > maxW && line){
+        out.push(line);
+        line = u.replace(/^\s+/, '');
+      }else{
+        line = test;
+      }
+    });
     if(line) out.push(line);
   });
   return out;
@@ -818,9 +823,10 @@ function buildCover(img, card){
   // 钩子
   if(hook){
     y += 46;
-    ctx.font = '600 30px ' + F;
     ctx.fillStyle = '#e8590c';
-    ctx.fillText('▸ ' + hook, PAD, y);
+    ctx.fillRect(PAD, y - 22, 5, 24);
+    ctx.font = '600 30px ' + F;
+    ctx.fillText(hook, PAD + 18, y);
   }
 
   // 顶部角度
