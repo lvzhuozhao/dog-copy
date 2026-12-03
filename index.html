@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f7f7f5">
+<title>狗粮文案生成器</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+  background:#f7f7f5;color:#1a1a1a;font-size:15px;line-height:1.6;
+  padding-bottom:calc(80px + env(safe-area-inset-bottom));
+  max-width:600px;margin:0 auto;
+}
+header{
+  position:sticky;top:0;z-index:10;background:rgba(247,247,245,.92);
+  backdrop-filter:saturate(180%) blur(12px);-webkit-backdrop-filter:saturate(180%) blur(12px);
+  padding:calc(12px + env(safe-area-inset-top)) 16px 10px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(0,0,0,.06);
+}
+header h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.2px}
+.gear{
+  border:none;background:#fff;border-radius:10px;padding:7px 11px;font-size:14px;
+  color:#444;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer;
+}
+.tabs{display:flex;gap:6px;padding:12px 16px 4px}
+.tab{
+  flex:1;text-align:center;padding:9px;border-radius:10px;font-size:14px;
+  background:#ececea;color:#666;border:none;cursor:pointer;font-weight:500;
+  transition:.15s;
+}
+.tab.on{background:#1a1a1a;color:#fff}
+main{padding:8px 16px 0}
+section{display:none}
+section.on{display:block}
+.lbl{font-size:13px;color:#888;margin:16px 0 8px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  padding:9px 14px;border-radius:20px;background:#fff;border:1px solid #e3e3e0;
+  font-size:14px;color:#444;cursor:pointer;transition:.12s;
+}
+.chip.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+textarea{
+  width:100%;border:1px solid #e3e3e0;border-radius:12px;padding:12px;
+  font-size:15px;font-family:inherit;resize:vertical;min-height:64px;
+  background:#fff;color:#1a1a1a;
+}
+textarea:focus{outline:none;border-color:#1a1a1a}
+.go{
+  width:100%;padding:16px;border-radius:14px;border:none;margin-top:20px;
+  background:#e8590c;color:#fff;font-size:16px;font-weight:600;cursor:pointer;
+  box-shadow:0 3px 12px rgba(232,89,12,.3);
+}
+.go:active{transform:translateY(1px)}
+.go[disabled]{opacity:.5;box-shadow:none}
+.out{margin-top:20px}
+.card{
+  background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;
+  box-shadow:0 1px 4px rgba(0,0,0,.05);
+}
+.card .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.card .tag{font-size:12px;color:#e8590c;font-weight:600;letter-spacing:.3px}
+.body{white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.75}
+.copy{
+  border:none;background:#f2f2f0;border-radius:8px;padding:6px 10px;
+  font-size:12px;color:#555;cursor:pointer;
+}
+.copy:active{background:#e6e6e3}
+.cardimg{margin-top:12px;background:#fff;border-radius:14px;padding:12px;
+  box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.cardimg img{width:100%;border-radius:10px;display:block}
+#poster{margin:6px 0 14px;text-align:center}
+#poster img{max-height:380px;max-width:100%;width:auto;border-radius:10px;display:block;margin:0 auto}
+#poster .cardtip{font-size:12px;color:#999;text-align:center;padding:6px 0 0;line-height:1.6}
+.cardtip{font-size:12px;color:#999;margin-bottom:8px;text-align:center}
+.hint{font-size:13px;color:#999;line-height:1.7;margin:14px 0}
+.err{background:#fff4f0;border:1px solid #ffd9c9;color:#b8420a;
+  border-radius:12px;padding:12px;font-size:13.5px;line-height:1.7;margin-top:14px}
+.libcard{background:#fff;border-radius:14px;margin-bottom:10px;overflow:hidden;
+  box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.libhead{padding:14px 16px;display:flex;justify-content:space-between;
+  align-items:center;cursor:pointer;font-size:14.5px;font-weight:500}
+.libbody{display:none;padding:0 16px 16px;border-top:1px solid #f0f0ee}
+.libbody.on{display:block}
+.plat{margin-top:12px}
+.plat b{display:block;font-size:12px;color:#e8590c;margin-bottom:4px;font-weight:600}
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;
+  display:none;align-items:flex-end;
+}
+.overlay.on{display:flex}
+.sheet{
+  background:#fff;border-radius:20px 20px 0 0;padding:22px 20px calc(28px + env(safe-area-inset-bottom));
+  width:100%;max-width:600px;margin:0 auto;
+}
+.sheet h2{font-size:16px;margin:0 0 4px}
+.sheet p{font-size:12.5px;color:#999;margin:0 0 16px;line-height:1.6}
+.sheet input,.sheet select{
+  width:100%;border:1px solid #e3e3e0;border-radius:10px;padding:12px;
+  font-size:14px;margin-bottom:10px;font-family:inherit;background:#fff;color:#1a1a1a;
+  -webkit-appearance:none;appearance:none;
+}
+.sheet select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;
+}
+.sheet input:focus,.sheet select:focus{outline:none;border-color:#1a1a1a}
+.sheet .row{display:flex;gap:10px;margin-top:6px}
+.sheet .row button{flex:1;padding:13px;border-radius:12px;border:none;
+  font-size:15px;cursor:pointer;font-weight:500}
+.sheet .row .primary{background:#1a1a1a;color:#fff}
+.sheet .row .ghost{background:#f2f2f0;color:#444}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);
+  border-top-color:#fff;border-radius:50%;animation:r .7s linear infinite;
+  margin-right:7px;vertical-align:-2px}
+@keyframes r{to{transform:rotate(360deg)}}
+.daytag{font-size:12px;color:#aaa;margin-top:16px;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>狗粮文案生成器</h1>
+  <button class="gear" onclick="openSet()">⚙︎ 设置</button>
+</header>
+
+<div class="tabs">
+  <button class="tab on" data-tab="gen" onclick="setTab('gen')">生成</button>
+  <button class="tab" data-tab="lib" onclick="setTab('lib')">灵感库</button>
+</div>
+
+<main>
+  <!-- 生成 -->
+  <section id="gen" class="on">
+    <div class="lbl">发到哪个平台</div>
+    <div class="chips" id="platChips"></div>
+
+    <div class="lbl">选一个角度</div>
+    <div class="chips" id="angleChips"></div>
+
+    <div class="lbl">今日主题（可选）</div>
+    <textarea id="topic" placeholder="比如：最近金毛掉毛厉害 / 想讲无谷粮的误区 / 强调一下大狗别买小包装"></textarea>
+
+    <button class="go" id="goBtn" onclick="generate()">生成今天的文案</button>
+    <div id="out" class="out"></div>
+    <div class="daytag" id="daytag"></div>
+  </section>
+
+  <!-- 灵感库 -->
+  <section id="lib">
+    <p class="hint">不填 API Key 也能用。点开任意一条，直接复制就有得发。共 8 个角度。</p>
+    <div id="libList"></div>
+  </section>
+</main>
+
+<!-- 设置 -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeSet()">
+  <div class="sheet">
+    <h2>接口设置</h2>
+    <p>填了 Key 才能用 AI 实时生成。Key 只存在你手机本地，不上传任何地方。<br>申请地址：platform.deepseek.com</p>
+    <input id="inKey" type="password" name="dsh_api_key" autocomplete="new-password"
+           autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="API Key（sk-...）">
+    <input id="inBase" type="text" name="dsh_api_base" autocomplete="off"
+           autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="接口地址">
+    <select id="inModel" name="dsh_api_model" autocomplete="off">
+      <option value="deepseek-flash">deepseek-flash · 快、便宜（推荐）</option>
+      <option value="deepseek-v4-pro">deepseek-v4-pro · 更强、更贵</option>
+    </select>
+    <div class="row">
+      <button class="ghost" onclick="closeSet()">取消</button>
+      <button class="primary" onclick="saveSet()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ 数据 ============ */
+const PLATFORMS = [
+  {k:'both', n:'两个都要'},
+  {k:'xhs',  n:'小红书'},
+  {k:'dy',   n:'抖音'}
+];
+
+const ANGLES = [
+  {k:'auto',   n:'自动轮换'},
+  {k:'peiliao',n:'配料表避坑'},
+  {k:'chengfen',n:'成分对比'},
+  {k:'pinzhong',n:'品种专属'},
+  {k:'jiankang',n:'健康与饮食'},
+  {k:'fanchang',n:'反常识'},
+  {k:'yusuan', n:'预算搭配'},
+  {k:'huanliang',n:'换粮方法'},
+  {k:'wuqu',   n:'喂养误区'}
+];
+
+const ANGLES_RUNTIME = ANGLES.filter(a=>a.k!=='auto');
+
+const LIBRARY = [
+{
+ angle:'配料表避坑',
+ title:'买狗粮别只看牌子，先看配料表前 3 位',
+ xhs:`有人问我，两款粮价格差一倍，到底差在哪。
+我说你把配料表拍给我，一看就明白了。
+
+配料表是按含量从高到低排的。
+前三位是「玉米、小麦、鸡肉粉」——这粮主要是谷物和肉粉。
+前三位是「鸡肉、鸡肉粉、豌豆」——那才真以肉为主。
+
+还有个坑：写「肉类及其制品」而不写具体肉源的，基本可以跳过。
+连什么肉都不敢写，你指望它是什么肉？
+
+记住三个词：具体肉源、前三位、粗蛋白。
+看懂了能避开市面上 80% 的坑。`,
+ dy:`选狗粮，先把袋子翻过来。
+看配料表前三位。
+写玉米小麦的，就是拿谷物凑数。
+写具体肉的，才叫肉粮。
+连"什么肉"都不敢写的，直接放下。
+不用听导购说，就看这三个字：具体肉源。`,
+ tags:['狗粮','养狗','新手养狗','狗粮怎么选','宠物'],
+ img:'1. 狗粮袋背面配料表特写 2. 手指指出前三位 3. 两种粮配料表并排对比'
+},
+{
+ angle:'成分对比',
+ title:'同价位两款粮，差在哪？看这个数',
+ xhs:`都是 300 左右的粮，凭什么一个推荐得多、一个没人提？
+
+看三个地方：
+
+① 粗蛋白
+25% 是及格线，28% 以上算不错。
+但别只看数字，要看蛋白从哪来——肉粉的 30% 和鲜肉的 30% 不是一回事。
+
+② 脂肪
+12%–18% 是常见区间。
+脂肪高适口性好，但胖狗、老年狗要往下选。
+
+③ 灰分
+这个数很多人不看，但它反映肉源品质。
+超过 10% 说明用了不少骨头和内脏。
+
+同样价格，这三个数一比，差距就出来了。`,
+ dy:`同价位的两包粮，别听介绍，看三个数：
+粗蛋白、脂肪、灰分。
+蛋白 28 以上算好，但要看是不是真肉来的。
+灰分超过 10，说明骨头内脏用得多。
+三十秒，你自己就能判断。`,
+ tags:['狗粮测评','狗粮','成分党','养狗','宠物'],
+ img:'1. 两款粮包装正面并排 2. 营养成分表特写 3. 手写对比笔记'
+},
+{
+ angle:'品种专属',
+ title:'柯基的粮，和别的狗真不一样',
+ xhs:`柯基有两个天生短板：脊椎长、腿短。
+
+所以它比其他狗更容易：
+- 腰椎间盘问题
+- 肥胖（一胖，脊椎压力直接翻倍）
+
+选粮要注意两点：
+① 控热量。柯基特别能吃，自由采食是灾难。
+② 别迷信"长肉"，它需要的是维持，不是增重。
+
+还有，别让它频繁上下沙发和楼梯。
+粮能做的有限，但体重控制在你这。
+
+瘦一点的柯基，能多陪你几年。`,
+ dy:`养柯基的注意：
+它腿短身子长，天生容易伤腰。
+腰伤最大的诱因就是胖。
+所以柯基的粮，第一位是控热量。
+别自由采食，定量喂。
+瘦一点，它少受罪。`,
+ tags:['柯基','狗粮','柯基养护','养狗','宠物健康'],
+ img:'1. 柯基侧面全身照 2. 柯基趴在沙发边 3. 定量喂食的碗'
+},
+{
+ angle:'健康与饮食',
+ title:'狗子软便，先别急着换粮',
+ xhs:`一软便就换粮，是最常见的错误。
+
+软便先分三种情况：
+
+① 最近换了粮
+大概率是换太快。退回旧粮，把过渡期拉长到 10 天。
+
+② 没换粮，偶尔软
+通常是吃多了。减量观察两天，很多人喂的量是标准的两倍。
+
+③ 持续超过 2 天、带血、精神差
+别自己处理，去医院。
+
+换粮前先搞清楚原因，不然换十款也没用。
+频繁换粮本身，就是肠胃最大的刺激源。`,
+ dy:`狗软便，先别换粮。
+先看是不是刚换的粮、是不是喂多了。
+绝大多数软便，是喂太多或者换太快。
+换粮解决不了喂太多的问题。
+真带血、精神差，去医院。`,
+ tags:['狗狗软便','狗粮','养狗','新手养狗','宠物健康'],
+ img:'1. 狗碗里剩的粮 2. 量杯量粮 3. 狗狗趴着休息'
+},
+{
+ angle:'反常识',
+ title:'无谷狗粮不是万能的，别为它多花钱',
+ xhs:`很多人以为无谷=更健康，其实不是。
+
+狗对谷物过敏的比例，远低于对肉源过敏。
+真正容易让狗过敏的，是鸡肉、牛肉、乳制品这些蛋白源。
+
+所以如果你家狗一直挠痒、软便，
+换「无谷」可能没用，换「单一肉源」才有用。
+
+无谷粮贵，贵在营销，不一定贵在配方。
+预算有限的话，这个钱可以省。`,
+ dy:`无谷粮不等于更健康。
+狗过敏，多数是对肉过敏，不是对谷物。
+一直挠痒的，换单一肉源，比换无谷有用。
+无谷贵在营销，不一定贵在配方。
+这个钱可以不花。`,
+ tags:['无谷狗粮','狗粮','养狗','科学养狗','宠物'],
+ img:'1. 无谷粮包装 2. 配料表对比 3. 挠痒的狗'
+},
+{
+ angle:'预算搭配',
+ title:'一个月 200 块，怎么给中型犬配粮',
+ xhs:`15kg 的狗，一个月吃 8–10kg 粮。
+200 块预算，确实紧，但能做到。
+
+三个原则：
+
+① 主粮别省到极限
+低于 15 元/斤的粮，蛋白来源基本靠肉粉和谷物。
+宁可选 20 元/斤的中端，也别买 12 元/斤的。
+
+② 零食和保健品先砍
+这些是利润品，不是必需品。省下来的钱加到主粮上。
+
+③ 大包装更划算，但要看消耗速度
+15kg 的狗，12kg 大包一个半月吃完，不会氧化，可以买。
+
+200 不是买不到好粮，是要把钱花对地方。`,
+ dy:`月预算 200，养 15kg 的狗。
+记住一句：钱花在主粮上，别花在零食上。
+低于 15 一斤的粮，肉源基本靠凑。
+宁可少买两包零食，主粮往上提一档。
+狗吃得好，你省下的医药费更多。`,
+ tags:['狗粮预算','平价狗粮','狗粮','养狗','宠物'],
+ img:'1. 狗粮袋和计算器 2. 喂食量记录表 3. 购物车截图（打码）'
+},
+{
+ angle:'换粮方法',
+ title:'换粮别一天换完，7 天过渡法',
+ xhs:`直接换粮，十只狗有六只会拉稀。
+
+正确做法是这样：
+
+第 1–2 天：新粮 25% + 旧粮 75%
+第 3–4 天：50% + 50%
+第 5–6 天：75% + 25%
+第 7 天：全换
+
+中途一旦软便，退回上一档，多停两天。
+
+为什么要这么久？
+狗的肠道菌群适应新配方需要时间，换太快就是直接刺激。
+
+多花 7 天，能省你一堆麻烦。`,
+ dy:`换狗粮，千万别一天换完。
+七天的比例：25、50、75、100。
+软便了就退回上一档，多停两天。
+狗肠胃适应要时间，急不得。
+七天，比拉稀一周便宜。`,
+ tags:['换狗粮','狗粮','养狗','新手养狗','狗狗肠胃'],
+ img:'1. 两袋粮倒在一起 2. 分装好的过渡比例 3. 狗狗吃饭'
+},
+{
+ angle:'喂养误区',
+ title:'这两个喂法，正在悄悄伤狗',
+ xhs:`误区一：碗里一直有粮
+听起来是"管饱"，实际是失控。
+狗没有饱腹感刹车，尤其金毛、拉布拉多这种。
+自由采食是肥胖的第一原因，肥胖又是关节病的第一原因。
+
+误区二：给狗啃骨头补钙
+熟骨头（尤其鸡骨）会碎成尖片，能刺穿肠道，这是急诊常客。
+要磨牙给专门的咬胶，别给骨头。
+
+这两件事，都不花钱，但很多人一直在做。
+
+改掉之后，狗能少受不少罪。`,
+ dy:`两个喂法在伤狗：
+第一，碗里一直有粮。狗不会自己刹车，这是肥胖头号原因。
+第二，给熟骨头"补钙"。鸡骨会碎成尖片，能刺穿肠子。
+磨牙买咬胶，别给骨头。
+这两条不花钱，改了就少跑医院。`,
+ tags:['养狗误区','狗粮','养狗','狗狗健康','宠物'],
+ img:'1. 装满粮的碗 2. 骨头特写（警示感） 3. 咬胶'
+}
+];
+
+/* ============ 状态 ============ */
+const LS = {
+  key:'dg_key', base:'dg_base', model:'dg_model',
+  plat:'dg_plat', angle:'dg_angle', hist:'dg_hist'
+};
+const DEFAULT_MODEL = 'deepseek-flash';
+const KNOWN_MODELS = ['deepseek-flash','deepseek-v4-pro'];
+
+let state = {
+  key: localStorage.getItem(LS.key) || '',
+  base: localStorage.getItem(LS.base) || 'https://api.deepseek.com',
+  model: localStorage.getItem(LS.model) || DEFAULT_MODEL,
+  plat: localStorage.getItem(LS.plat) || 'both',
+  angle: localStorage.getItem(LS.angle) || 'auto'
+};
+
+// 清掉历史遗留的非法模型名（例如被浏览器自动填充成了页面标题）
+if(!/^[A-Za-z0-9._:-]+$/.test(state.model)){
+  state.model = DEFAULT_MODEL;
+  localStorage.setItem(LS.model, state.model);
+}
+
+/* ============ 初始化 ============ */
+function initChips(){
+  const pc = document.getElementById('platChips');
+  pc.innerHTML = PLATFORMS.map(p=>
+    `<button class="chip ${state.plat===p.k?'on':''}" onclick="pickPlat('${p.k}')">${p.n}</button>`
+  ).join('');
+
+  const ac = document.getElementById('angleChips');
+  ac.innerHTML = ANGLES.map(a=>
+    `<button class="chip ${state.angle===a.k?'on':''}" onclick="pickAngle('${a.k}')">${a.n}</button>`
+  ).join('');
+}
+function pickPlat(k){ state.plat=k; localStorage.setItem(LS.plat,k); initChips(); }
+function pickAngle(k){ state.angle=k; localStorage.setItem(LS.angle,k); initChips(); }
+
+function todayAngle(){
+  if(state.angle!=='auto') return state.angle;
+  const n = Math.floor(Date.now()/86400000) % ANGLES_RUNTIME.length;
+  return ANGLES_RUNTIME[n].k;
+}
+function angleName(k){
+  const a = ANGLES.find(x=>x.k===k);
+  return a ? a.n : '';
+}
+
+function renderLib(){
+  document.getElementById('libList').innerHTML = LIBRARY.map((it,i)=>`
+    <div class="libcard">
+      <div class="libhead" onclick="toggleLib(${i})">
+        <span>${it.angle}</span><span style="color:#bbb">⌄</span>
+      </div>
+      <div class="libbody" id="lb${i}">
+        <div class="plat"><b>小红书</b><div class="body">${esc(it.title)}\n\n${esc(it.xhs)}</div></div>
+        <div class="plat"><b>抖音图文</b><div class="body">${esc(it.dy)}</div></div>
+        <div class="plat"><b>标签</b><div class="body">${it.tags.map(t=>'#'+t).join(' ')}</div></div>
+        <div class="plat"><b>配图建议</b><div class="body">${esc(it.img)}</div></div>
+        <button class="copy" style="margin-top:12px" onclick="copyLib(${i})">复制这条</button>
+      </div>
+    </div>`).join('');
+}
+function toggleLib(i){ document.getElementById('lb'+i).classList.toggle('on'); }
+function copyLib(i){
+  const it = LIBRARY[i];
+  copyText(`【小红书】\n${it.title}\n\n${it.xhs}\n\n${it.tags.map(t=>'#'+t).join(' ')}\n\n【抖音图文】\n${it.dy}\n\n【配图】${it.img}`);
+  toast('已复制');
+}
+function esc(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+/* ============ 标签页 ============ */
+function setTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.tab===name));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on', s.id===name));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ============ 设置 ============ */
+function openSet(){
+  document.getElementById('inKey').value = state.key;
+  document.getElementById('inBase').value = state.base;
+  const sel = document.getElementById('inModel');
+  if(KNOWN_MODELS.indexOf(state.model) === -1){
+    const o = document.createElement('option');
+    o.value = state.model; o.textContent = state.model;
+    sel.appendChild(o);
+  }
+  sel.value = state.model;
+  document.getElementById('overlay').classList.add('on');
+}
+function closeSet(){ document.getElementById('overlay').classList.remove('on'); }
+function saveSet(){
+  state.key = document.getElementById('inKey').value.trim();
+  state.base = document.getElementById('inBase').value.trim() || 'https://api.deepseek.com';
+  state.model = document.getElementById('inModel').value || DEFAULT_MODEL;
+  if(!/^[A-Za-z0-9._:-]+$/.test(state.model)) state.model = DEFAULT_MODEL;
+  localStorage.setItem(LS.key, state.key);
+  localStorage.setItem(LS.base, state.base);
+  localStorage.setItem(LS.model, state.model);
+  closeSet();
+  toast('已保存');
+}
+
+/* ============ 生成 ============ */
+const SYS = `你是中文社交媒体的宠物垂类内容作者，专写狗粮和养狗内容。像一个养了很多年狗、懂成分、但不忽悠人的人。
+
+最重要：短。只写重点。
+- 不铺垫、不煽情、不总结、不喊口号。
+- 每一句都必须有信息量，能删掉的就删掉。
+- 正文严格按要求的字数，宁短勿长。
+- 不用"姐妹们""家人们"这类开场。
+
+硬性要求：
+1. 不出现"治疗、治愈、根治、预防疾病、最好的、第一、100% 有效"。
+2. 不点名贬低任何品牌，只做成分和逻辑对比。
+3. 涉及健康问题必须建议就医。
+4. 每个观点都要有具体依据（数字、成分名、比例）。
+5. 不要用任何 Markdown 符号（加粗星号、井号标题、引用符号、代码符号）。直接输出纯文本，标签用 #话题 的写法除外。`;
+
+function buildPrompt(plat, angle, topic){
+  const parts = [];
+  parts.push(`今天请为狗粮账号写内容。角度：${angleName(angle)}。`);
+  if(topic) parts.push(`用户额外要求：${topic}`);
+  parts.push('');
+  if(plat==='both'||plat==='xhs'){
+    parts.push(`【小红书】
+标题：≤15 字
+正文：60–90 字，2–3 句，只留最有用的信息
+标签：3 个
+配图：必须写清三件事——拍什么主体、什么角度、图上加哪一行字`);
+  }
+  if(plat==='both'||plat==='dy'){
+    parts.push(`${plat==='both'?'\n':''}【抖音】
+标题：≤12 字
+正文：40–60 字，3 句以内，像说话
+标签：3 个
+配图：必须写清三件事——拍什么主体、什么角度、图上加哪一行字`);
+  }
+  if(plat==='both') parts.push('\n两个版本必须是不同写法，不要复制粘贴。');
+  parts.push('\n最后再单独输出一行：');
+  parts.push('图片提示词：<英文，写实摄影风格，8–20 个词，描述画面内容，画面里不要出现文字>');
+  parts.push('\n直接输出内容，不要解释你在做什么，不要加"以下是"之类的话。');
+  return parts.join('\n');
+}
+
+async function generate(){
+  const btn = document.getElementById('goBtn');
+  const out = document.getElementById('out');
+  const topic = document.getElementById('topic').value.trim();
+  const angle = todayAngle();
+  const angleLabel = angleName(angle);
+
+  if(!state.key){
+    out.innerHTML = `<div class="err">
+      <b>还没填 API Key</b><br><br>
+      点右上角「设置」填入，Key 只存在本机。<br><br>
+      没有 Key 也可以先去「灵感库」复制现成的文案。
+    </div>`;
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>正在写…';
+  out.innerHTML = '';
+
+  try{
+    const resp = await fetch(state.base.replace(/\/+$/,'') + '/chat/completions', {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + state.key
+      },
+      body: JSON.stringify({
+        model: state.model,
+        messages:[
+          {role:'system', content:SYS},
+          {role:'user', content: buildPrompt(state.plat, angle, topic)}
+        ],
+        temperature: 1.0,
+        max_tokens: 700
+      })
+    });
+
+    if(!resp.ok){
+      const t = await resp.text();
+      throw new Error('接口返回 ' + resp.status + '：' + t.slice(0,300));
+    }
+    const data = await resp.json();
+    const text = (data.choices && data.choices[0] && data.choices[0].message.content) || '';
+    if(!text) throw new Error('接口没有返回内容');
+
+    renderResult(text, angleLabel);
+  }catch(e){
+    const msg = String(e && e.message || e);
+    const isNet = /Failed to fetch|NetworkError|Load failed/i.test(msg);
+    out.innerHTML = `<div class="err">
+      <b>生成失败</b><br><br>
+      ${esc(msg)}<br><br>
+      ${isNet ? '这类报错通常是网络跨域或 Key 无效。可以检查：① Key 是否填对 ② 接口地址是否为 https://api.deepseek.com ③ 手机网络是否正常。' : ''}
+    </div>`;
+  }finally{
+    btn.disabled = false;
+    btn.textContent = '生成今天的文案';
+  }
+}
+
+function plain(t){
+  return String(t)
+    .replace(/\*\*/g,'')
+    .replace(/__/g,'')
+    .replace(/^#{1,6}\s*/gm,'')
+    .replace(/[`~]/g,'')
+    .replace(/^\s*[-*]\s+/gm,'· ')
+    .replace(/^\s*>\s?/gm,'');
+}
+
+function wrapText(ctx, text, maxW){
+  const out = [];
+  String(text).split('\n').forEach(para=>{
+    if(!para.trim()){ out.push(''); return; }
+    let line = '';
+    for(const ch of para){
+      const test = line + ch;
+      if(ctx.measureText(test).width > maxW && line){ out.push(line); line = ch; }
+      else line = test;
+    }
+    if(line) out.push(line);
+  });
+  return out;
+}
+
+function parseCard(t){
+  const s = String(t).replace(/\r/g,'');
+  const title = (s.match(/标题[:：]\s*(.+)/) || [])[1] || '';
+  const body  = (s.match(/正文[:：]\s*([\s\S]*?)(?=\n\s*(?:标签|配图|【)|$)/) || [])[1] || '';
+  const tags  = (s.match(/标签[:：]\s*(.+)/) || [])[1] || '';
+  if(!body){
+    const lines = s.split('\n').map(x=>x.trim()).filter(Boolean);
+    return { title: title || lines[0] || '', body: lines.slice(1,4).join('\n'), tags: tags };
+  }
+  return { title: title.trim(), body: body.trim(), tags: tags.trim() };
+}
+
+function appendCard(text, angleLabel){
+  const p = parseCard(text);
+  const W = 1080, H = 1350, PAD = 90;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+
+  const g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#fbf8f3'); g.addColorStop(1,'#f1ebe0');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = '#e8590c'; ctx.fillRect(0,0,W,14);
+
+  let y = 165;
+  ctx.fillStyle = '#e8590c';
+  ctx.font = '600 34px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('· ' + angleLabel, PAD, y);
+  y += 95;
+
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = '700 66px -apple-system,"PingFang SC",sans-serif';
+  const titleLines = wrapText(ctx, p.title || '狗粮怎么选', W - PAD*2);
+  titleLines.slice(0,3).forEach(l=>{ ctx.fillText(l, PAD, y); y += 90; });
+
+  y += 14;
+  ctx.fillStyle = '#d8d0c0'; ctx.fillRect(PAD, y, 130, 5);
+  y += 84;
+
+  let size = 40;
+  ctx.fillStyle = '#3b3b3b';
+  ctx.font = `400 ${size}px -apple-system,"PingFang SC",sans-serif`;
+  let bodyLines = wrapText(ctx, p.body || '', W - PAD*2);
+  let lh = size * 1.75;
+  let room = Math.floor((H - 190 - y) / lh);
+  if(bodyLines.length > room){
+    size = 33;
+    ctx.font = `400 ${size}px -apple-system,"PingFang SC",sans-serif`;
+    bodyLines = wrapText(ctx, p.body || '', W - PAD*2);
+    lh = size * 1.75;
+    room = Math.floor((H - 190 - y) / lh);
+  }
+  bodyLines.slice(0, room).forEach(l=>{ ctx.fillText(l, PAD, y); y += lh; });
+
+  if(p.tags){
+    ctx.fillStyle = '#b3aa99';
+    ctx.font = '400 28px -apple-system,"PingFang SC",sans-serif';
+    ctx.fillText(p.tags, PAD, H - 62);
+  }
+  ctx.fillStyle = '#e8590c';
+  ctx.beginPath(); ctx.arc(W - PAD - 10, H - 78, 11, 0, Math.PI*2); ctx.fill();
+
+  const img = document.createElement('img');
+  img.src = cv.toDataURL('image/png');
+  img.alt = '配图';
+
+  const box = document.createElement('div');
+  box.className = 'cardimg';
+  box.innerHTML = '<div class="cardtip">长按图片 → 存储到照片</div>';
+  box.appendChild(img);
+  document.getElementById('out').appendChild(box);
+}
+
+function extractImgPrompt(t){
+  const m = String(t).match(/图片提示词[:：]\s*(.+)/);
+  return m ? m[1].trim() : '';
+}
+function stripImgPrompt(t){
+  return String(t).replace(/^.*图片提示词[:：].*$/gm,'').replace(/\n{3,}/g,'\n\n').trim();
+}
+
+function makePoster(engPrompt, card, seed){
+  const box = document.getElementById('poster');
+  if(!box) return;
+  box.innerHTML = '<div class="cardtip">正在生成配图…（约 5–15 秒）</div>';
+
+  const prompt = engPrompt || 'a dog next to a bowl of dog food, realistic photo';
+  const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt)
+    + '?width=1024&height=1024&nologo=true&model=flux&seed=' + (seed || Math.floor(Math.random()*1e6));
+
+  fetch(url).then(function(r){
+    if(!r.ok){
+      return r.text().then(function(txt){
+        let msg = '出图失败';
+        try{
+          const j = JSON.parse(txt);
+          if(j && j.error && j.error.message) msg = j.error.message;
+        }catch(e){}
+        throw new Error(msg);
+      });
+    }
+    return r.blob();
+  }).then(function(blob){
+    const objUrl = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = function(){
+      try{
+        const W = 900, H = 1125, PAD = 60;
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+
+        // 裁掉底部水印条，铺满画布
+        const sw = img.width, sh = Math.floor(img.height * 0.92);
+        const sc = Math.max(W/sw, H/sh);
+        const dw = sw*sc, dh = sh*sc;
+        ctx.drawImage(img, 0, 0, sw, sh, (W-dw)/2, (H-dh)/2, dw, dh);
+
+        // 底部渐变，让文字可读
+        const g = ctx.createLinearGradient(0, H*0.24, 0, H);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(0.55, 'rgba(0,0,0,.55)');
+        g.addColorStop(1, 'rgba(0,0,0,.88)');
+        ctx.fillStyle = g; ctx.fillRect(0, H*0.24, W, H*0.76);
+
+        const F = '-apple-system,"PingFang SC",sans-serif';
+        const titleSize = 54, bodySize = 31, lhT = 72, lhB = 48, bottomPad = 54;
+
+        ctx.font = `700 ${titleSize}px ${F}`;
+        const tl = wrapText(ctx, card.title || '', W - PAD*2).slice(0, 3);
+
+        ctx.font = `400 ${bodySize}px ${F}`;
+        const bl = wrapText(ctx, card.body || '', W - PAD*2).slice(0, 5);
+
+        const hasTags = !!(card.tags && card.tags.trim());
+        const totalH = tl.length*lhT + 20 + bl.length*lhB + (hasTags ? 40 : 0);
+        let y = Math.max(H - bottomPad - totalH, 170) + titleSize;
+
+        ctx.font = `700 ${titleSize}px ${F}`;
+        ctx.fillStyle = '#fff';
+        ctx.shadowColor = 'rgba(0,0,0,.45)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 2;
+        tl.forEach(function(l){ ctx.fillText(l, PAD, y); y += lhT; });
+
+        y += 20;
+        ctx.font = `400 ${bodySize}px ${F}`;
+        ctx.fillStyle = 'rgba(255,255,255,.93)';
+        bl.forEach(function(l){ ctx.fillText(l, PAD, y); y += lhB; });
+
+        if(hasTags){
+          ctx.shadowBlur = 8;
+          ctx.font = `400 24px ${F}`;
+          ctx.fillStyle = 'rgba(255,255,255,.72)';
+          ctx.fillText(card.tags, PAD, H - bottomPad + 8);
+        }
+        ctx.shadowBlur = 0;
+
+        // 左上角小标
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.font = `600 24px ${F}`;
+        ctx.fillText(card.angle || '', PAD, 68);
+
+        const out = document.createElement('img');
+        out.src = cv.toDataURL('image/jpeg', 0.9);
+        out.alt = '成品图';
+
+        box.innerHTML = '';
+        box.appendChild(out);
+        const tip = document.createElement('div');
+        tip.className = 'cardtip';
+        tip.textContent = '长按图片 → 存储到照片';
+        tip.style.padding = '6px 0 0';
+        box.appendChild(tip);
+
+        const btn = document.createElement('button');
+        btn.className = 'copy';
+        btn.style.cssText = 'margin:10px auto 0;display:block';
+        btn.textContent = '换一张';
+        btn.onclick = function(){ makePoster(engPrompt, card, 0); };
+        box.appendChild(btn);
+      }catch(e){
+        failPoster(box, engPrompt, card, '图片处理失败');
+      }finally{
+        URL.revokeObjectURL(objUrl);
+      }
+    };
+    img.onerror = function(){
+      URL.revokeObjectURL(objUrl);
+      failPoster(box, engPrompt, card, '图片解析失败');
+    };
+    img.src = objUrl;
+  }).catch(function(err){
+    failPoster(box, engPrompt, card, err.message || '出图失败');
+  });
+}
+
+function failPoster(box, p, card, msg){
+  const free = /FREE_LIMIT|Free limit|limit reached/i.test(msg);
+  box.innerHTML = '<div class="cardtip">'
+    + (free ? '出图服务限流：免费版每 45 秒只能出 1 张，等一会儿再点「重试」' : esc(msg))
+    + '</div>';
+  const btn = document.createElement('button');
+  btn.className = 'copy';
+  btn.style.cssText = 'margin:10px auto 0;display:block';
+  btn.textContent = '重试';
+  btn.onclick = function(){ makePoster(p, card, 0); };
+  box.appendChild(btn);
+}
+
+function renderResult(text, angleLabel){
+  const eng = extractImgPrompt(text);
+  const clean = stripImgPrompt(plain(text));
+  const out = document.getElementById('out');
+  out.innerHTML = `
+    <div class="card">
+      <div class="head">
+        <span class="tag">${esc(angleLabel)}</span>
+        <button class="copy" onclick="copyResult()">复制文字</button>
+      </div>
+      <div id="poster"></div>
+      <button class="copy" style="display:block;margin:0 auto" onclick="toggleTxt()">看文字</button>
+      <div class="body" id="resBody" style="display:none;margin-top:12px">${esc(clean)}</div>
+    </div>`;
+  window.__lastResult = clean;
+  saveHistory(clean);
+  try{
+    const card = parseCard(clean);
+    card.angle = angleLabel;
+    makePoster(eng, card, 0);
+  }catch(e){ console.warn(e); }
+}
+
+function toggleTxt(){
+  const el = document.getElementById('resBody');
+  if(!el) return;
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function copyResult(){
+  copyText(window.__lastResult || '');
+  toast('已复制');
+}
+
+function saveHistory(text){
+  try{
+    let h = JSON.parse(localStorage.getItem(LS.hist) || '[]');
+    h.unshift({t: text, d: Date.now()});
+    h = h.slice(0,20);
+    localStorage.setItem(LS.hist, JSON.stringify(h));
+  }catch(e){}
+}
+
+function copyText(t){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).catch(()=>fallbackCopy(t));
+  }else{
+    fallbackCopy(t);
+  }
+}
+function fallbackCopy(t){
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+function toast(msg){
+  const d = document.createElement('div');
+  d.textContent = msg;
+  d.style.cssText = 'position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:rgba(26,26,26,.92);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;z-index:99;pointer-events:none;transition:.2s';
+  document.body.appendChild(d);
+  setTimeout(()=>{ d.style.opacity='0'; setTimeout(()=>d.remove(),250); }, 1200);
+}
+
+/* ============ 启动 ============ */
+initChips();
+renderLib();
+document.getElementById('daytag').textContent =
+  '今天自动轮换到：' + angleName(todayAngle()) + '（选「自动轮换」时生效）';
+</script>
+</body>
+</html>
